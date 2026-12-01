@@ -1,100 +1,97 @@
 ---
 name: aico-start
-description: "Universal front door and triage entry point for any new request, capability, or feature. Conducts initial problem exploration, trade-off analysis, and Socratic grilling, then routes to an Epic (aico-epic) or Standalone Feature (aico-feature)."
+description: "Universal front door, Socratic brainstorming, and domain-epic-first triage entry point for any new request, capability, or feature. Inspects existing domain epics first, splits multi-domain requests into matching epics, and routes to aico-feature or aico-epic."
 disable-model-invocation: false
 ---
 
-# AICO Start: Universal Entry Point & Architecture Triage
+# AICO Start: Universal Front Door, Brainstorming & Domain-Epic Triage
 
-`aico-start` is the primary entry point for any new engineering request, idea, or capability in an AICO project. Rather than immediately scaffolding files, `aico-start` conducts initial problem framing and Socratic exploration, then routes the request to either an **Epic** (`/aico-epic`) or a **Standalone Feature** (`/aico-feature`).
-
----
-
-## 1. The Triage Flow
-
-```
-                      User Prompt / Idea / Requirement
-                                     │
-                                     ▼
-                            ┌────────────────┐
-                            │  /aico-start   │
-                            │ (Brainstorm &  │
-                            │  Socratic Triage)
-                            └────────┬───────┘
-                                     │
-                     Is it composite, multi-subsystem,
-                     or requires multi-milestone decomposition?
-                                     │
-                    ┌────────────────┴────────────────┐
-                    │                                 │
-                   YES                                NO
-                    │                                 │
-                    ▼                                 ▼
-             ┌─────────────┐                   ┌──────────────┐
-             │ /aico-epic  │                   │ /aico-feature│
-             │ (ec-slug)   │                   │ (ft-slug)    │
-             └──────┬──────┘                   └──────────────┘
-                    │ (internally calls /aico-feature
-                    │  for each child feature)
-                    ▼
-             ┌──────────────┐
-             │ /aico-feature│
-             │ (child ft-)  │
-             └──────────────┘
-```
+`aico-start` is the primary entry point and navigator for any new engineering request, idea, or capability in an AICO project. It combines Socratic problem exploration, codebase/spec retrieval (`search_hybrid`), and **domain-epic-first routing** so repositories stay organized around permanent system components rather than accumulating one-off prompt-scoped epics.
 
 ---
 
-## 2. Process
+## 1. Domain-Epic-First Triage Flow
 
-### Step 1: Ingest Intent & Establish Context
-1. Inspect the active project context via `<specs-root>/.aico-project.json`.
-2. Parse canonical domain terminology from `<specs-root>/GLOSSARY.md`.
-3. Check existing architecture decisions under `<specs-root>/adr/` to avoid contradicting established patterns.
+```
+                      User Prompt / Idea / Multi-Item Request
+                                         │
+                                         ▼
+                                ┌─────────────────┐
+                                │   /aico-start   │
+                                │ (Inspect Epics, │
+                                │  Brainstorm &   │
+                                │  Socratic Grill)│
+                                └────────┬────────┘
+                                         │
+              Inspect existing <specs-root>/epics/ec-* containers FIRST!
+                                         │
+          ┌──────────────────────────────┼──────────────────────────────┐
+          │                              │                              │
+    Matches 1 existing             Touches N existing             Introduces a genuinely
+      domain epic                   domain epics                   NEW major subsystem /
+          │                        (multi-domain prompt)          architectural component
+          ▼                              │                              │
+   Add/extend ft-*                       ▼                              ▼
+   under that ec-*               Split into separate            Create new permanent
+   via /aico-feature             ft-* features under            domain epic ec-<domain>
+                                 their matching ec-*            via /aico-epic
+                                 via /aico-feature
+```
 
-### Step 2: Socratic Exploration & Grilling
-Conduct targeted exploration with the developer:
-1. **Core Problem & Measurable Value**:
-   - What real problem is being solved?
-   - What is the observable, measurable outcome?
-2. **Blast Radius & System Boundaries**:
-   - What subsystems, crates, or modules will be touched?
-   - Does this introduce new public contracts, dependencies, or storage schemas?
-3. **Trade-offs & Alternatives**:
-   - What are the candidate approaches?
-   - What trade-offs were considered and why was the chosen approach preferred?
+> [!IMPORTANT]
+> **Anti-Grab-Bag Rule**: Never invent a prompt-scoped or PR-shaped epic like `ec-trailers-torbox-library-and-addon-filters` just because a user prompt mentions three items at once. Epics represent **permanent architectural components or product domains** (e.g., `ec-addons-and-streams`, `ec-desktop-ui`, `ec-player-and-playback`). When a prompt spans multiple domains, **split the work into separate `ft-*` features placed inside each matching existing domain epic** (or extend an existing cohesive `ft-*` feature when refining an existing capability).
 
-### Step 3: Triage Decision (Epic vs. Standalone Feature)
+---
 
-Evaluate against the triage criteria:
+## 2. Skill Router Quick Reference (11 Core Skills)
 
-| Criterion | Choose **Epic (`/aico-epic`)** | Choose **Standalone Feature (`/aico-feature`)** |
-| :--- | :--- | :--- |
-| **Scope & Breadth** | Multi-subsystem initiative (e.g. Host Runtime + Embedded DBs + WebUI Shell). | Cohesive single-capability (e.g. Export tool, Fast Trace validator, CLI flag). |
-| **Milestone Decomposition** | Requires multiple child features and multi-milestone convergence. | Single contract specification and single task execution DAG. |
-| **Cross-Cutting Consensus** | Requires an overarching shared brainstorm (`brain-ec-*.md`) across child specs. | Self-contained domain boundaries and invariants. |
-| **Filesystem Target** | `<specs-root>/epics/ec-<short_id>/features/ft-.../` | `<specs-root>/features/ft-<feature_slug>/` |
-| **Frontmatter Epic Tag** | `epic: "ec-<short_id>"` | `epic: null` |
-| **Feature Prefix** | Child features use `ft-` | Standalone features use `ft-` |
+| Need | Route To |
+|---|---|
+| New request, idea, brainstorming, or multi-item prompt | **`/aico-start`** (here) |
+| Create or orchestrate a permanent domain/component epic | **`/aico-epic`** |
+| Specify, plan, test, implement, and review a feature | **`/aico-feature`** |
+| Amend tasks in an existing `plan-*.md` without losing history | **`/aico-plan-amendment`** |
+| Diagnose and lock down a hard bug or regression | **`/aico-diagnosing-bugs`** |
+| Reorganize/consolidate epics or upgrade blueprint versions | **`/aico-spec-migration`** |
+| Reverse-engineer an existing brownfield codebase into specs | **`/aico-code-to-spec`** |
+| Maintain ubiquitous language (`glossary.md`) and ADRs | **`/aico-domain-modeling`** |
+| Audit module depth, coupling, and refactoring candidates | **`/aico-codebase-health`** |
+| Audit blueprint conformance and `@implements`/`@verifies` seams | **`/aico-verify`** |
+| Multi-repo Git status, commit, pull, and push (`specs` + `codebase`) | **`/aico-git`** |
 
-### Step 4: Routing & Handoff
-- **If Epic**:
-  - Summarize the high-level concept and overarching trade-offs.
-  - Propose a concise identifier: `ec-{short_id}` (e.g. `ec-core`, `ec-specs`, `ec-workspace`).
-  - Handoff to `/aico-epic` passing the gathered brainstorm context.
-- **If Standalone Feature**:
-  - Summarize the atomic scope, designated seams, and target directory (`features/ft-<feature_slug>/`).
-  - Handoff to `/aico-feature` passing the requirements context.
+---
 
-> [!NOTE]
-> **Scaffolding vs. Implementation Boundary**: Handoff to `/aico-epic` or `/aico-feature` exclusively scopes and drafts the specifications and task DAG plans (Phase 1: Planning). Downstream skills must **never** immediately begin writing code or tests without an explicit intermediate developer review and approval gate. Whenever halting to await developer routing or architectural decision confirmation, output `[AICO GATE: Waiting for Confirmation]` and invoke the interactive `ask_question` tool with structured selectable choices (e.g. `(Recommended) Approve and proceed`, candidate architectural approaches, `Cancel`) so the developer can confirm with one click or enter adjustments.
+## 3. Process
+
+### Step 1: Ingest Project Context & Inspect Existing Domain Epics
+1. Inspect `<specs-root>/.aico-project.json`, `<specs-root>/glossary.md`, and `<specs-root>/adr/`.
+2. **List all existing `<specs-root>/epics/ec-*` directories** and their child `features/ft-*` folders to build the project's live domain map.
+3. When the AICO MCP server is connected, query semantic context using `search_hybrid` to surface related specs, ADRs, and prior decisions before proposing anything new.
+
+### Step 2: Socratic Exploration & Trade-Off Analysis
+Use the interactive `ask_question` tool with structured choices whenever requirements, scope, or trade-offs are underspecified:
+1. **Core Problem & Measurable Value**: What real user problem is being solved, and how will we observe success?
+2. **Component Ownership & Blast Radius**: Which existing domain epic(s) and modules own this behavior?
+3. **Trade-Offs & Alternatives**: Present 2–3 concrete options (with a `(Recommended)` option first) rather than making silent assumptions.
+4. **Architectural Decisions**: If the request introduces a lasting architectural decision or new domain term, note that an ADR / glossary update should be created via `/aico-domain-modeling`.
+
+### Step 3: Domain-Epic-First Placement Decision
+
+| Scenario | Routing Action |
+|---|---|
+| **Fits an existing domain epic** | Place the new `ft-<slug>` inside `<specs-root>/epics/ec-<domain>/features/` (or amend an existing cohesive `ft-*` spec/plan if strictly extending it) via **`/aico-feature`**. |
+| **Multi-domain user prompt** | Split by component ownership into focused `ft-*` features across their respective existing `epics/ec-*` containers (do **NOT** bundle them into a new grab-bag epic). |
+| **Genuinely new permanent subsystem** | Only when no existing `ec-*` covers the domain (e.g., introducing `ec-mobile-and-tv` or `ec-telemetry` for the first time), scaffold a clean component epic via **`/aico-epic`**. |
+| **Small cross-cutting utility / repo-wide chore** | Standalone feature under `<specs-root>/features/ft-<slug>/` (`epic: null`) via **`/aico-feature`** (use sparingly). |
+
+### Step 4: Phase 2 Proposal Gate & Handoff
+Present the diagnosis, domain-epic placement, proposed `ft-*` scope, affected test seams, and high-level task DAG, then **HALT** with `[AICO GATE: Waiting for Confirmation]` and invoke `ask_question` with structured choices before writing any spec or plan files.
 
 ---
 
 ## Completion Criteria
-- [ ] Problem statement and measurable value established.
-- [ ] Ubiquitous terminology aligned with `GLOSSARY.md`.
-- [ ] Scope evaluated against Epic vs. Standalone Feature criteria.
-- [ ] Developer confirmed the path (Epic or Standalone Feature).
-- [ ] Routed to `/aico-epic` or `/aico-feature` with pre-populated context.
-- [ ] Explicitly communicated that specifications and plans will be presented for developer review before any code is modified, emitting `[AICO GATE: Waiting for Confirmation]` at the gate.
+- [ ] Existing `<specs-root>/epics/ec-*` taxonomy inspected before proposing any epic or feature location.
+- [ ] Relevant prior specs/ADRs checked (`search_hybrid` when available) and terminology aligned with `glossary.md`.
+- [ ] Multi-domain prompts split cleanly into matching domain epics (zero grab-bag epics proposed).
+- [ ] Ambiguities clarified via structured `ask_question` options.
+- [ ] Developer confirmed the target epic/feature placement at `[AICO GATE: Waiting for Confirmation]` before scaffolding.

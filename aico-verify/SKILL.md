@@ -225,7 +225,7 @@ Present the verification findings using the standardized report format:
 ## 5. Actionable Remediation Plan
 1. [ ] Run `verify-artifacts.mjs --fix` to auto-bump schema versions.
 2. [ ] Route to `/aico-plan-amendment` to update mislocated seam paths.
-3. [ ] Route to `/aico-test-scaffolding` to scaffold tests for unverified requirements.
+3. [ ] Route to `/aico-feature` (Phase 4) to scaffold `@verifies` tests for unverified requirements.
 ```
 
 ---
@@ -239,10 +239,10 @@ Depending on the audit verdict, route directly to the appropriate specialized sk
 | **Blueprint Schema Errors** | Legacy frontmatter, absolute links, duplicate body metadata | **`/aico-spec-migration`** |
 | **Static Frontier in Plan** | Obsolete `## 3. Active Frontier` header | **`/aico-plan-amendment`** |
 | **Mislocated Seam Paths** | Workspace crate path missing from plan seam declaration | **`/aico-plan-amendment`** |
-| **Unverified Requirements** | Requirements missing `@verifies` tests | **`/aico-test-scaffolding`** |
-| **Unimplemented Requirements** | Requirements missing `@implements` code | **`/aico-implementation`** |
+| **Unverified Requirements** | Requirements missing `@verifies` tests | **`/aico-feature`** |
+| **Unimplemented Requirements** | Requirements missing `@implements` code | **`/aico-feature`** |
 | **Status Contradictions** | Plan marked Completed while tasks are Pending | **`/aico-plan-amendment`** |
-| **Dark Code / Scope Creep** | Uncontracted public endpoints or modules | **`/aico-spec-creation`** |
+| **Dark Code / Scope Creep** | Uncontracted public endpoints or modules | **`/aico-feature`** |
 
 ---
 

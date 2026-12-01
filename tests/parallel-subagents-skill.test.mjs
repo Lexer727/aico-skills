@@ -11,7 +11,7 @@ import {
   formatSubagentRole,
   checkSeamDisjointness,
   planParallelSubagents,
-} from '../aico-planning/scripts/subagent-model-router.mjs';
+} from '../scripts/subagent-model-router.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,8 +19,49 @@ const SKILLS_ROOT = path.resolve(__dirname, '..');
 const AGENTS_SKILLS_ROOT = path.resolve(__dirname, '../../../.agents/skills');
 
 // @verifies spec-ft-specs-parallel-subagent-execution::TASK-SPECS-007-2::REQ-002
-test('REQ-002: Parallel Subagent Execution protocol and model routing are documented across all 4 skills', () => {
-  const skills = ['aico-planning', 'aico-implementation', 'aico-feature', 'aico-epic'];
+// @verifies spec-ft-specs-domain-epics-and-skill-streamlining::TASK-SPECS-008-4::REQ-004
+// @verifies spec-ft-specs-domain-epics-and-skill-streamlining::TASK-SPECS-008-4::REQ-006
+test('REQ-002: Parallel Subagent Execution protocol and model routing are documented across orchestration skills and synced with .agents/skills', () => {
+  const skills = ['aico-feature', 'aico-epic'];
+
+  // Verify streamlined 11-skill catalog & exact sync with .agents/skills
+  const retainedSkills = [
+    'aico-start',
+    'aico-epic',
+    'aico-feature',
+    'aico-plan-amendment',
+    'aico-diagnosing-bugs',
+    'aico-spec-migration',
+    'aico-code-to-spec',
+    'aico-domain-modeling',
+    'aico-codebase-health',
+    'aico-verify',
+    'aico-git',
+  ];
+  const actualSkillDirs = fs
+    .readdirSync(SKILLS_ROOT, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name.startsWith('aico-'))
+    .map((d) => d.name)
+    .sort();
+  assert.deepEqual(actualSkillDirs, [...retainedSkills].sort());
+  const actualAgentSkillDirs = fs
+    .readdirSync(AGENTS_SKILLS_ROOT, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name.startsWith('aico-'))
+    .map((d) => d.name)
+    .sort();
+  assert.deepEqual(actualAgentSkillDirs, [...retainedSkills].sort());
+
+  for (const skill of retainedSkills) {
+    const codebaseSkillPath = path.join(SKILLS_ROOT, skill, 'SKILL.md');
+    const agentSkillPath = path.join(AGENTS_SKILLS_ROOT, skill, 'SKILL.md');
+    assert.ok(fs.existsSync(codebaseSkillPath), `Expected ${codebaseSkillPath} to exist`);
+    assert.ok(fs.existsSync(agentSkillPath), `Expected ${agentSkillPath} to exist`);
+    assert.equal(
+      fs.readFileSync(codebaseSkillPath, 'utf8').replace(/\r\n/g, '\n'),
+      fs.readFileSync(agentSkillPath, 'utf8').replace(/\r\n/g, '\n'),
+      `Content mismatch between codebase and .agents for ${skill}`
+    );
+  }
 
   for (const skill of skills) {
     const codebaseSkillPath = path.join(SKILLS_ROOT, skill, 'SKILL.md');

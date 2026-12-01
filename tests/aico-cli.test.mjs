@@ -534,18 +534,22 @@ test('test_verify_and_trace_tags', () => {
 // @verifies spec-ft-tooling-skills-integration::TASK-TOOL-003-1::REQ-001
 // @verifies spec-ft-tooling-skills-integration::TASK-TOOL-003-1::REQ-002
 // @verifies spec-ft-tooling-skills-integration::TASK-TOOL-003-1::REQ-003
+// @verifies spec-ft-specs-domain-epics-and-skill-streamlining::TASK-SPECS-008-4::REQ-004
+// @verifies spec-ft-specs-domain-epics-and-skill-streamlining::TASK-SPECS-008-4::REQ-006
 test('test_skills_documentation_references_cli', () => {
   const expectedSkillRefs = [
+    ['aico-start', 'search_hybrid'],
+    ['aico-start', 'domain-epic-first'],
     ['aico-epic', 'scaffold-epic'],
     ['aico-feature', 'scaffold-feature'],
+    ['aico-feature', 'task-status'],
+    ['aico-feature', 'frontier'],
+    ['aico-feature', 'query_lineage_graph'],
     ['aico-domain-modeling', 'scaffold-adr'],
     ['aico-domain-modeling', 'upsert-glossary'],
-    ['aico-implementation', 'task-status'],
     ['aico-plan-amendment', 'plan-amend'],
-    ['aico-planning', 'frontier'],
+    ['aico-spec-migration', 'Domain-Epic Consolidation'],
     ['aico-verify', 'aico-cli.mjs'],
-    ['aico-deep-dive', 'query_lineage_graph'],
-    ['aico-brainstorm', 'search_hybrid'],
   ];
 
   for (const [skillName, expectedToken] of expectedSkillRefs) {

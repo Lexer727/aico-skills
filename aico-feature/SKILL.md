@@ -1,211 +1,163 @@
 ---
 name: aico-feature
-description: "Universal atomic engine for feature scaffolding, specification, and execution (both standalone features and child features inside epics). Enforces ft- naming, optional epic container binding, EARS specifications, and vertical tracer-bullet task DAG planning."
+description: "Universal atomic end-to-end feature engine: deep-dive seam analysis, EARS specification, vertical DAG task planning, mandatory Phase 2/3 gates, red @verifies test scaffolding, green @implements delivery, parallel subagents, and two-axis review."
 disable-model-invocation: false
 ---
 
-# AICO Feature: Universal Feature Scaffolding & Orchestration
+# AICO Feature: Universal End-to-End Atomic Feature Engine
 
-`aico-feature` is the **single atomic engine** for creating, specifying, and orchestrating any feature in an AICO repository. It handles both:
-1. **Standalone Features**: Self-contained capabilities living at `<specs-root>/features/ft-<feature_slug>/` (`epic: null`).
-2. **Epic Child Features**: Subsystem milestones living at `<specs-root>/epics/ec-<short_id>/features/ft-<feature_slug>/` (`epic: "ec-<short_id>"`), invoked directly by **`/aico-epic`**.
+`aico-feature` is the **single atomic engine** for taking any feature from design through verified delivery. It consolidates deep-dive boundary analysis, EARS specification authoring, vertical tracer-bullet DAG planning, red test scaffolding, minimal green implementation, and two-axis review into one coherent workflow.
+
+It handles both:
+1. **Domain Epic Child Features** *(preferred)*: `<specs-root>/epics/ec-<domain>/features/ft-<feature_slug>/` (`epic: "ec-<domain>"`).
+2. **Standalone Features** *(only for small cross-cutting utilities not owned by any domain epic)*: `<specs-root>/features/ft-<feature_slug>/` (`epic: null`).
 
 ---
 
 ## 1. Blueprint & Artifact Rules
 
-1. **Mandatory `ft-` Feature Prefix**: Every feature folder and identifier must start with `ft-` (e.g. `features/ft-fast-trace/`, `features/ft-core-discovery/`). Never prefix with numbers like `01-`.
-2. **Container Placement**:
-   - **Standalone**: `<specs-root>/features/ft-<feature_slug>/`
-   - **Epic Child**: `<specs-root>/epics/ec-<short_id>/features/ft-<feature_slug>/`
-3. **Canonical Artifact Naming**:
-   - Specification: `spec-ft-<feature_slug>.md` (Frontmatter `id: spec-ft-<feature_slug>`)
-   - Implementation Plan: `plan-ft-<feature_slug>.md` (Frontmatter `id: plan-ft-<feature_slug>`)
-   - Brainstorm (optional): `brain-ft-<feature_slug>.md`
-   - Deep Dive (optional): `dive-ft-<feature_slug>.md`
-4. **Universal Line-1 YAML Frontmatter**: Must include:
-   - `id`: `spec-ft-<feature_slug>` (or `plan-ft-<feature_slug>`)
-   - `type`: `spec` | `plan`
-   - `aico_skills_version`: `"{aico_skills_version}"` (read dynamically from the `aico-skills/plugin.json` file)
-   - `epic`: `"ec-<short_id>"` (if child feature) or `null` (if standalone)
-   - `order`: `<integer>` (governs visual sort sequence)
-   - `title`: Human-readable capability title
-   - `status`: `Draft` | `Pending` | `In Progress` | `Completed`
-   - `derives_from`: List of derived ADR IDs, Brainstorm IDs, or parent Epic IDs
-   - `created_at`: ISO 8601 UTC timestamp
-5. **Vertical Tracer-Bullet Tasks**: Implementation tasks within `plan-ft-<feature_slug>.md` represent narrow vertical slices with explicit `REQ-###` mapping, clear deliverables, `blocked_by` dependencies, and designated public test seams.
+1. **Mandatory `ft-` Prefix**: Every feature directory and slug starts with lowercase `ft-` (no numeric folder prefixes).
+2. **Canonical Files**:
+   - Specification: `spec-ft-<feature_slug>.md` (`id: spec-ft-<feature_slug>`)
+   - Implementation Plan: `plan-ft-<feature_slug>.md` (`id: plan-ft-<feature_slug>`)
+   - Deep Dive *(optional, only for complex cross-crate refactors)*: `dive-ft-<feature_slug>.md`
+3. **Line-1 YAML Frontmatter**: `id`, `type`, `aico_skills_version` (from `aico-skills/plugin.json`), `epic` (`"ec-<domain>"` or `null`), `order`, `title`, `status` (`Draft` | `Pending` | `In Progress` | `Completed`), `derives_from`, `created_at` (plus `repositories: [...]` on plans).
+4. **Relative Links Only**: Never place `file:///` URIs inside markdown artifacts.
+5. **EARS Requirement Grammar**: Every requirement in `spec-ft-*.md` uses immutable IDs (`- **REQ-001**: ...`) following strict EARS patterns:
+   - **Ubiquitous**: `The <system> SHALL <behavior>.`
+   - **Event-Driven**: `When <trigger>, the <system> SHALL <behavior>.`
+   - **State-Driven**: `While <state>, the <system> SHALL <behavior>.`
+   - **Optional**: `Where <feature/config>, the <system> SHALL <behavior>.`
+   - **Unwanted Behavior**: `If <fault/condition>, then the <system> SHALL <mitigation>.`
+6. **Required Spec Sections**: `## 1. Problem Statement & User Value`, `## In-Scope`, `## Out-of-Scope`, `## 2. User Stories`, `## 3. Functional Requirements (EARS)`, and `## 4. Designated Public Test Seams`.
+7. **3-Segment Code Traceability Tags**:
+   - Tests: `// @verifies spec-ft-<slug>::TASK-<id>::REQ-###`
+   - Source: `// @implements spec-ft-<slug>::TASK-<id>::REQ-###`
 
 ---
 
-## 2. Invocation Context & Parameters
+## 2. End-to-End Lifecycle & Mandatory Phase Gates
 
-When invoked, `aico-feature` accepts:
-- **`slug`**: The feature identifier (e.g. `fast-trace` or `core-discovery`). The tool ensures the `ft-` prefix (`ft-<slug>`).
-- **`epic`** *(optional)*: Parent epic identifier (e.g. `ec-core`). If omitted or `null`, the feature is treated as standalone.
-- **`target_dir`** *(optional)*: Override target directory path. Defaults to `<specs-root>/features/ft-<slug>/` for standalone, or `<specs-root>/epics/ec-<epic>/features/ft-<slug>/` for epic children.
-- **`derives_from`** *(optional)*: List of parent documents (e.g. `["brain-ec-core"]`).
+```
+[PHASE 1: INVESTIGATE & DEEP-DIVE]
+  ├── Inspect existing domain epic, blast radius & modules (query_lineage_graph if available)
+  └── Designate public test seams & vertical slices
+        │
+[PHASE 2 GATE] -> Present proposal & invoke ask_question (HALT before writing specs!)
+        │
+[PHASE 3: SPEC & PLAN SCAFFOLDING]
+  ├── 1. Scaffold via `aico-cli.mjs scaffold-feature`
+  ├── 2. Write `spec-ft-<slug>.md` (EARS REQ-###, In/Out-of-Scope, Public Test Seams)
+  ├── 3. Write `plan-ft-<slug>.md` (Vertical tracer-bullet DAG with `Blocked by` edges)
+  └── 4. Run `verify-artifacts.mjs`
+        │
+[PHASE 3 GATE] -> Emit `[AICO GATE: Waiting for Confirmation]` & invoke ask_question (MANDATORY STOP!)
+        │
+[PHASE 4: DELIVERY EXECUTION - ONLY AFTER DEVELOPER CONFIRMATION]
+  ├── 5. Inspect ready frontier via `aico-cli.mjs frontier`
+  ├── 6. Red Test Scaffolding (`@verifies` failing behavioral/contract tests at public seams)
+  ├── 7. Minimal Green Implementation (`@implements` production code + `aico-cli.mjs task-status`)
+  ├── 8. Two-Axis Review (Axis 1: Code/Blueprint Standards, Axis 2: Spec/REQ Coverage)
+  └── 9. Run full test/linter/verify suite, mark Completed, commit & push via `/aico-git`
+```
 
 ---
 
-## 3. Process & Phase Separation
+## 3. Phase-by-Phase Instructions
 
-```
-/aico-feature (Atomic Engine)
-       │
-       ▼ [PHASE 1: SCAFFOLDING & PLANNING]
-       ├── 1. Resolve Path: features/ft-<slug>/ OR epics/ec-<id>/features/ft-<slug>/
-       ├── 2. /aico-deep-dive (Analyze subsystem boundaries, blast radius & test seams)
-       ├── 3. /aico-spec-creation (Draft spec-ft-<slug>.md with EARS requirements)
-       └── 4. /aico-planning (Draft plan-ft-<slug>.md with vertical tasks in DAG)
-       │
-       ▼ [MANDATORY HUMAN APPROVAL GATE - STOP]
-       │ (Halt! Present spec & plan to developer for review. Await explicit approval.)
-       │
-       ▼ [PHASE 2: DELIVERY EXECUTION - ONLY UPON USER APPROVAL]
-       ├── 5. /aico-test-scaffolding (Failing red contract tests @verifies)
-       ├── 6. /aico-implementation    (Minimal green domain code @implements)
-       └── 7. /aico-review-loop       (Two-axis verification & review gate)
-```
+### Phase 1 & 2: Deep-Dive, Blast Radius & Seam Designation
+1. Identify touched crates/packages, public boundaries, and blast radius (invoke MCP tool `query_lineage_graph` when available).
+2. Apply deep-module principles: test through **public interfaces/seams**, not private internals. Avoid shallow pass-through wrappers.
+3. Propose the exact domain epic container (`epics/ec-<domain>/features/ft-<slug>/`), EARS requirements summary, public test seams, and vertical DAG slices.
+4. **Halt at Phase 2 Gate**: Invoke `ask_question` for developer sign-off before writing spec/plan files.
 
-### Phase 1: Scaffolding & Planning
+### Phase 3: Deterministic Scaffolding, EARS Spec & Vertical DAG Plan
+1. Scaffold using `aico-cli.mjs`:
+   ```bash
+   node <skills-path>/scripts/aico-cli.mjs scaffold-feature \
+     --specs-dir <specs-root> \
+     [--epic ec-<domain>] \
+     --slug <feature_slug> \
+     --title "<Feature Title>" \
+     --repos "<repo_id>" \
+     [--derives-from "brain-ec-<domain>,ADR-####"]
+   ```
+2. Complete `spec-ft-<feature_slug>.md` (`status: "Draft"`) with unambiguous EARS requirements, `In-Scope` / `Out-of-Scope` boundaries, and `## 4. Designated Public Test Seams`.
+3. Complete `plan-ft-<feature_slug>.md` (`status: "Draft"`) decomposing the spec into narrow **vertical tracer-bullet tasks** (each delivering end-to-end testable value with `Status`, `Addresses`, `Blocked by`, `What it delivers`, and `Verification Seam`). Never include a static `## Active Frontier` section — frontiers are computed dynamically via `aico-cli.mjs frontier`.
+4. Run `node <skills-path>/aico-verify/scripts/verify-artifacts.mjs <specs-root>` to verify zero blueprint errors.
+5. **MANDATORY STOP (Phase 3 Gate)**:
+   - Output `[AICO GATE: Waiting for Confirmation]`.
+   - Present the written spec/plan links and invoke `ask_question` with structured choices (`(Recommended) Confirm and proceed to implementation`, `Request adjustments`, `Cancel`).
+   - **NEVER write/update specs and implement code in the same turn.**
 
-#### Step 1: Scaffold Feature Container via `aico-cli.mjs`
-Run the deterministic feature scaffolder to create the target directory (`features/ft-<feature_slug>/` or `epics/ec-<short_id>/features/ft-<short_id>-<feature_slug>/`), compute the next `order` integer, validate `repositories` against `.aico-project.json`, and generate skeleton `spec-ft-*.md` and `plan-ft-*.md` files:
-```bash
-node <skills-path>/scripts/aico-cli.mjs scaffold-feature \
-  --specs-dir <specs-root> \
-  [--epic ec-<short_id>] \
-  --slug <feature_slug> \
-  --title "<Feature Title>" \
-  --repos "<repo_id>" \
-  [--derives-from "brain-ec-<short_id>,ADR-####"] \
-  [--with-dive]
-```
-
-#### Step 2: System Boundary & Blast Radius Analysis
-Invoke **`/aico-deep-dive`**:
-- Identify touched crates, modules, and public exports (using MCP tool `query_lineage_graph` when available).
-- Designate primary and secondary test seams.
-- (Optional) Populate `dive-ft-<feature_slug>.md` if non-trivial architectural boundaries exist.
-
-#### Step 3: Draft Formal EARS Specification
-Invoke **`/aico-spec-creation`**:
-- Write `spec-ft-<feature_slug>.md` with frontmatter:
-  ```yaml
-  ---
-  id: spec-ft-<feature_slug>
-  type: spec
-  aico_skills_version: "{aico_skills_version}" # Read dynamically from aico-skills/plugin.json
-  epic: <"ec-id" | null>
-  order: 1
-  title: "<Feature Title>"
-  status: Draft
-  derives_from: [<"brain-ec-id" | ADR>]
-  created_at: "YYYY-MM-DDTHH:MM:SSZ"
-  ---
-  ```
-- Formulate testable EARS requirements (`REQ-001..`) conforming strictly to canonical grammar patterns.
-- Populate explicit `## In-Scope` and `## Out-of-Scope` boundaries.
-- Designate public test seams in code.
-
-#### Step 4: Decompose into Task Plan DAG
-Invoke **`/aico-planning`**:
-- Write `plan-ft-<feature_slug>.md` with frontmatter:
-  ```yaml
-  ---
-  id: plan-ft-<feature_slug>
-  type: plan
-  aico_skills_version: "{aico_skills_version}" # Read dynamically from aico-skills/plugin.json
-  epic: <"ec-id" | null>
-  order: 1
-  title: "<Feature Title> Implementation Plan"
-  status: Draft
-  repositories: ["{repo_id}"]
-  derives_from: ["spec-ft-<feature_slug>"]
-  created_at: "YYYY-MM-DDTHH:MM:SSZ"
-  ---
-  ```
-- Structure tasks into vertical tracer bullets with explicit `blocked_by` dependencies.
-
-#### Step 5: Human Review & Approval Gate (MANDATORY STOP)
-> [!IMPORTANT]
-> **Phase 1 Concludes Here**: Once `spec-ft-*.md` and `plan-ft-*.md` are generated and verified, the agent **MUST STOP**.
-> - Output `[AICO GATE: Waiting for Confirmation]` to clearly signal the review gate to the developer and terminal monitors.
-> - Present the EARS requirements, designated test seams, and DAG task plan to the developer.
-> - Invoke the interactive `ask_question` tool with structured choices (e.g. `(Recommended) Confirm and proceed to implementation`, `Request adjustments`, `Cancel`) so the developer can approve with one click or enter adjustments.
-> - **DO NOT start Phase 2 (Test Scaffolding or Implementation)** without explicit developer confirmation to begin.
-> - Never assume approval or bundle planning and code changes into a single turn.
-
----
-
-### Phase 2: Delivery Execution (Only After Developer Approval)
-
-#### Step 6: Test Scaffolding & Implementation
-Triggered ONLY after the developer explicitly approves the plan:
-1. Invoke **`/aico-test-scaffolding`** to write failing contract tests (`@verifies`).
-2. Invoke **`/aico-implementation`** to write green code (`@implements`).
-3. Run `/aico-review-loop` and update frontmatter status to `Completed`.
+### Phase 4: Red-to-Green Execution & Two-Axis Review (Only After Approval)
+1. **Compute Ready Frontier**:
+   ```bash
+   node <skills-path>/scripts/aico-cli.mjs frontier --plan <path-to-plan.md> --json
+   ```
+2. **Transition Task Status**: Mark active tasks `In Progress` via `aico-cli.mjs task-status` (atomic `.lock`-protected).
+3. **Red Test Scaffolding (`@verifies`)**:
+   - Generate trace tags with `aico-cli.mjs trace-tags --spec <spec> --task <TASK-ID>` when helpful.
+   - Write failing behavioral/contract tests at the designated public seams tagged with `// @verifies spec-ft-<slug>::TASK-<id>::REQ-###`.
+   - Run the test runner to confirm tests fail for the right missing behavior (red).
+4. **Minimal Green Implementation (`@implements`)**:
+   - Write minimal, clean production code to make the red tests pass, tagging implementing symbols with `// @implements spec-ft-<slug>::TASK-<id>::REQ-###`.
+   - Confirm tests turn green without breaking existing suites, then mark the task `Done` via `aico-cli.mjs task-status`.
+5. **Two-Axis Review & Verification Gate**:
+   - **Axis 1 (Standards & Hygiene)**: Run linters (`clippy`, typecheck/build), check code clarity, ensure zero leftover debug code or secret leaks, and run `verify-artifacts.mjs`.
+   - **Axis 2 (Spec & Seam Coverage)**: Verify every `REQ-###` in `spec-ft-*.md` has passing `@verifies` tests and `@implements` code, plus any repo parity gates (e.g. `cargo test -p xtask`).
+6. **Close Out & Sync**: Update `spec-ft-*.md` and `plan-ft-*.md` frontmatter `status: "Completed"`, verify again, and commit + push across affected repositories via `/aico-git`.
 
 ---
 
 ## 4. Parallel Subagent Execution & Per-Task Model Routing (`invoke_subagent`)
 
-When executing tasks along the feature plan DAG during Phase 2 (Delivery Execution):
+When `ready_frontier` has two or more unblocked tasks during Phase 4:
 
 ### Ready Frontier Inspection
-Evaluate the active frontier dynamically via `aico-cli.mjs`:
 ```bash
 node <skills-path>/scripts/aico-cli.mjs frontier --plan <path-to-plan.md> --json
 ```
-If two or more tasks reside on `ready_frontier` simultaneously after Phase 1 approval, the feature workflow supports concurrent execution via parallel subagents.
 
 ### Seam Disjointness Check (REQ-004)
-Inspect candidate tasks for file and seam independence:
-- **Disjoint Seams**: Tasks modify completely separate files, modules, and test seams. These tasks can be safely executed in parallel.
-- **Overlapping Seams**: If two unblocked tasks touch overlapping source files or verification seams, the agent **MUST serialize** their execution to prevent workspace merge conflicts.
+Evaluate candidate tasks using `scripts/subagent-model-router.mjs`:
+- **Disjoint Seams**: Tasks modify separate files, modules, and test seams → eligible for parallel subagents.
+- **Overlapping Seams**: If two unblocked tasks touch overlapping source files or verification seams, the agent **MUST serialize** their execution.
 
-### Per-Task Subagent Model Selection & Role Title Formatting (REQ-003, REQ-006)
-Before dispatching parallel subagents, prompt the user for execution options and per-task model overrides:
-- **Default Model (`Model: "flash"`)**: If the user does not specify a custom model assignment, each subagent MUST default to `Model: "flash"` (the top normal Gemini model, currently **Gemini 3.8 Flash**). Subagent `Role` titles default to `(3.8 Flash High)` (e.g. `Role: "Feature Task Implementer (3.8 Flash High)"`). Optional thinking effort levels for 3.8 Flash include `(3.8 Flash Low)`, `(3.8 Flash Medium)`, and `(3.8 Flash High)`.
-- **High-Complexity Override (`Model: "inherit"` or `Model: "pro"`)**: For tasks involving complex architectural refactoring or tricky algorithms designated by the user, specify `Model: "inherit"` (inheriting the parent session's frontier model, e.g., **Gemini 4 Argon High**) or `Model: "pro"`. The subagent `Role` title MUST explicitly reflect this: e.g. `Role: "Feature Task Implementer (4 Argon High)"`.
-- **Explicit Role Tag Format**: Every subagent dispatched via `invoke_subagent` MUST append the exact `<Version> <Model> <Effort>` tag to its `Role` parameter:
+### Per-Task Model Selection & Role Title Formatting (REQ-003, REQ-006)
+Before dispatching parallel subagents, confirm per-task model overrides with the developer:
+- **Default Model (`Model: "flash"`)**: Defaults to `Model: "flash"` (**Gemini 3.8 Flash**), with `Role` suffix `(3.8 Flash High)` (or effort variants `(3.8 Flash Low)`, `(3.8 Flash Medium)`).
+- **High-Complexity Override (`Model: "inherit"` or `Model: "pro"`)**: For complex refactoring or tricky algorithms, pass `Model: "inherit"` (**Gemini 4 Argon High**) or `Model: "pro"`, with `Role` suffix `(4 Argon High)`.
+- **Explicit Role Tag Format**: Always append `<Version> <Model> <Effort>` to `Role`:
   - Default: `<Role Title> (3.8 Flash High)`
   - Effort variants: `<Role Title> (3.8 Flash Low)`, `<Role Title> (3.8 Flash Medium)`
   - Complex override: `<Role Title> (4 Argon High)`
-  - Future models (e.g., `4 Flash High`): `<Role Title> (4 Flash High)`
 
 ### Subagent Dispatch Protocol (REQ-002, REQ-003, REQ-006)
-Dispatch each disjoint unblocked task using `invoke_subagent`:
-
-**Default Execution (Gemini 3.8 Flash High)**:
 ```json
 {
   "TypeName": "self",
   "Role": "Feature Task Implementer (3.8 Flash High)",
   "Model": "flash",
-  "Prompt": "Execute TASK-### from plan <path-to-plan.md>. Strictly modify only files within designated seam <seam>. Transition task status to In Progress and Done via aico-cli.mjs task-status."
+  "Prompt": "Execute TASK-### from plan <path-to-plan.md>. Strictly modify only files within designated seam <seam>. Transition task status via aico-cli.mjs task-status."
 }
 ```
-
-**Complex Architecture Override (Gemini 4 Argon High)**:
 ```json
 {
   "TypeName": "self",
   "Role": "Feature Task Implementer (4 Argon High)",
   "Model": "inherit",
-  "Prompt": "Execute TASK-### from plan <path-to-plan.md>. Strictly modify only files within designated seam <seam>. Transition task status to In Progress and Done via aico-cli.mjs task-status."
+  "Prompt": "Execute TASK-### from plan <path-to-plan.md>. Strictly modify only files within designated seam <seam>. Transition task status via aico-cli.mjs task-status."
 }
 ```
-- Each subagent executes test scaffolding and implementation strictly within its designated seam.
-- Subagents commit task status transitions using `node <skills-path>/scripts/aico-cli.mjs task-status`, synchronized by atomic `.lock` files.
-- The parent feature orchestrator waits for completion, runs `/aico-review-loop`, and confirms all seams pass.
+- Each subagent writes red `@verifies` tests and green `@implements` code strictly within its seam and updates plan statuses via `node <skills-path>/scripts/aico-cli.mjs task-status` (synchronized by atomic `.lock` files).
+- The parent feature agent runs the final two-axis review and full verification suite once all subagents report back.
 
 ---
 
-## Completion Criteria (Phase 1: Scaffolding & Planning)
-- [ ] Feature directory created with `ft-` prefix (`features/ft-<slug>/` or `epics/ec-<id>/features/ft-<slug>/`).
-- [ ] Deep dive blast radius analyzed and seams designated.
-- [ ] `spec-ft-<slug>.md` drafted with canonical frontmatter (`epic: "ec-<id>"` or `null`).
-- [ ] `plan-ft-<slug>.md` drafted with vertical tracer-bullet tasks, repositories array, and explicit DAG dependencies.
-- [ ] Visible in the AICO WebUI (Epic Hub or Standalone Feature Hub).
-- [ ] **Agent output `[AICO GATE: Waiting for Confirmation]` and halted at the Human Review Gate to request user approval before writing any code.**
+## Completion Criteria
+- [ ] Feature placed inside its matching permanent domain epic (`epics/ec-<domain>/features/ft-<slug>/`).
+- [ ] Phase 2 and Phase 3 gates honored with `[AICO GATE: Waiting for Confirmation]` and `ask_question`.
+- [ ] All EARS `REQ-###` requirements verified by passing `@verifies` tests and `@implements` code.
+- [ ] Linters, builds, parity gates, and `verify-artifacts.mjs` pass 100%.
+- [ ] Artifact statuses updated to `Completed` and committed/pushed via `/aico-git`.

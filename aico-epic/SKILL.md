@@ -1,159 +1,122 @@
 ---
 name: aico-epic
-description: "Scaffold, frame, and orchestrate a multi-feature engineering epic. Coordinates shared brainstorming, child feature decomposition under features/ft- via internal /aico-feature calls, and tracks cross-feature milestone convergence."
+description: "Scaffold, frame, and orchestrate a permanent domain/component engineering epic. Enforces component-oriented ec-<domain> taxonomy (forbidding grab-bag PR-shaped epics), coordinates child features via /aico-feature, and tracks milestone convergence."
 disable-model-invocation: false
 ---
 
-# AICO Epic: Multi-Feature Capability Framing & Orchestration
+# AICO Epic: Permanent Domain & Component Epic Orchestration
 
-An **Epic** is the strategic container for large initiatives that decompose into multiple child features and milestones. It is identified by the canonical prefix `ec-<short_id>` (e.g. `ec-core`, `ec-specs`), bundling an overarching brainstorm (`brain-ec-<short_id>.md`) and child feature specifications under `features/ft-<feature_slug>/`.
+An **Epic** is a **permanent architectural domain or product component container** (e.g., `ec-foundation`, `ec-catalog-and-search`, `ec-addons-and-streams`, `ec-player-and-playback`, `ec-desktop-ui`, `ec-specs`). It is identified by the canonical lowercase prefix `ec-<domain>`, bundling an overarching architecture overview (`brain-ec-<domain>.md`) and cohesive child feature specifications under `features/ft-<feature_slug>/`.
 
-> **Architecture Principle**: `aico-epic` does **not** redundantly define how to create features. Instead, it frames the container and overarching architecture, and **internally invokes `/aico-feature`** to scaffold and specify each child feature.
+> **Domain-Epic Governance Principle**:
+> - **DO** name epics after durable architectural domains or subsystems (`ec-addons-and-streams`, `ec-sync`, `ec-telemetry`).
+> - **DO NOT** create request-scoped, date-stamped, or multi-topic grab-bag epics (e.g., `ec-trailers-torbox-library-and-addon-filters` or `ec-detail-anime-sync-and-youtube-fix`). If a user request spans multiple domains, route each piece to its matching existing domain epic via `/aico-feature`.
+> - `aico-epic` does **not** redundantly define feature mechanics; it frames the domain container and delegates each child feature to **`/aico-feature`**.
 
 ---
 
 ## 1. Blueprint & Artifact Rules
 
-1. **Epic Container Naming**: Always use `epics/ec-<short_id>/` (e.g. `epics/ec-core/`, `epics/ec-specs/`). Never prefix with sequence numbers like `001-`.
-2. **Child Features Directory**: Child features are stored under `epics/ec-<short_id>/features/ft-{short_id}-{feature_suffix}/` (e.g. `features/ft-core-host-runtime/`).
-3. **Mandatory `ft-` Feature Prefix**: Every child feature must have the `ft-` prefix.
-4. **Decoupled Ordering**: Visual and execution sequence is declared via `order: <number>` in YAML frontmatter, never by prefixing directory or filenames with numbers.
-5. **Universal Line-1 YAML Frontmatter**: Every artifact (`brain-ec-*.md`, `spec-ft-*.md`, `plan-ft-*.md`) must include canonical frontmatter with `id`, `type`, `aico_skills_version: "{aico_skills_version}"` (read dynamically from the `aico-skills/plugin.json` file), `epic: "ec-{short_id}"`, `order: <number>`, `title`, `status`, `derives_from`, and `created_at`.
-6. **Strict Relative Linking**: All cross-document links must use portable relative markdown paths (e.g. `../../adr/...`), never absolute `file:///` URLs.
+1. **Domain Epic Naming**: Always use `epics/ec-<domain>/` (lowercase, no numeric prefixes like `001-`, no grab-bag conjunctions combining unrelated components).
+2. **Child Features Directory**: Child features live under `epics/ec-<domain>/features/ft-<feature_slug>/`.
+3. **Mandatory `ft-` Feature Prefix**: Every child feature directory and slug starts with `ft-`.
+4. **Decoupled Ordering**: Sequence is declared via `order: <number>` in YAML frontmatter, never by numeric folder/filename prefixes.
+5. **Universal Line-1 YAML Frontmatter**: Every artifact (`brain-ec-*.md`, `spec-ft-*.md`, `plan-ft-*.md`) starts on Line 1 with canonical YAML frontmatter including `id`, `type`, `aico_skills_version: "{aico_skills_version}"` (read dynamically from `aico-skills/plugin.json`), `epic: "ec-<domain>"`, `order: <number>`, `title`, `status`, `derives_from`, and `created_at`.
+6. **Strict Relative Linking**: All cross-document links use portable relative markdown paths (e.g., `../../adr/...`, `features/ft-.../spec-ft-....md`), never absolute `file:///` URLs.
 
 ---
 
 ## 2. Process
 
 ```
-From /aico-start ───> /aico-epic ───> Scaffold Container ───> Draft brain-ec-<id>.md ───> Decompose Child Features
-                     (Triage Match)    (epics/ec-<id>/)       (Overarching Concept)        (calls /aico-feature)
+From /aico-start ───> Verify no existing ec-* owns this domain
+                             │
+                             ▼
+                      /aico-epic ───> scaffold-epic ───> Draft brain-ec-<domain>.md
+                                                                   │
+                                                                   ▼
+                                                     Decompose child ft-* via /aico-feature
 ```
 
-### Step 1: Scope & Scaffold the Epic Container via `aico-cli.mjs`
-1. Resolve `<project>-specs/epics/ec-{short_id}/` using a concise, descriptive identifier (e.g. `ec-core`, `ec-specs`, `ec-tooling`).
-2. Execute the deterministic CLI scaffolder to create `epics/ec-{short_id}/features/` and initialize `brain-ec-{short_id}.md` with canonical Line-1 YAML frontmatter:
+### Step 1: Verify Domain Uniqueness & Scaffold via `aico-cli.mjs`
+1. Confirm no existing `<specs-root>/epics/ec-*` already owns this architectural domain. If one does, stop creating a new epic and add/extend features inside the existing domain epic instead.
+2. Execute the deterministic CLI scaffolder to create `epics/ec-<domain>/features/` and initialize `brain-ec-<domain>.md`:
    ```bash
-   node <skills-path>/scripts/aico-cli.mjs scaffold-epic --specs-dir <project>-specs --id <short_id> --title "<Epic Title>" --derives-from "ADR-####"
+   node <skills-path>/scripts/aico-cli.mjs scaffold-epic --specs-dir <project>-specs --id <domain> --title "<Domain Epic Title>" --derives-from "ADR-####"
    ```
 
-### Step 2: Overarching Concept & Shared Brainstorm
-1. Ingest problem statement, cross-cutting architectural trade-offs, and candidate alternatives gathered in `/aico-start`.
-2. Populate the body sections of the scaffolded shared brainstorm artifact:
-   `<project>-specs/epics/ec-{short_id}/brain-ec-{short_id}.md`
-   ```yaml
-   ---
-   id: brain-ec-{short_id}
-   type: brainstorm
-   aico_skills_version: "{aico_skills_version}" # Injected automatically by aico-cli.mjs
-   epic: "ec-{short_id}"
-   title: "Epic Title"
-   status: "Draft"
-   derives_from: ["ADR-####"]
-   created_at: "YYYY-MM-DDTHH:MM:SSZ"
-   ---
-   ```
+### Step 2: Overarching Architecture & Shared Brainstorm
+Populate `<project>-specs/epics/ec-<domain>/brain-ec-<domain>.md` with:
+- Domain scope, boundaries, and ownership responsibilities.
+- Core architectural decisions, invariants, and trade-offs.
+- Relative links to every child feature specification (`features/ft-<slug>/spec-ft-<slug>.md`).
 
-### Step 3: Decompose into Child Features via `/aico-feature`
-1. Break down the overarching initiative into cohesive child feature slugs:
-   - `ft-{short_id}-{feature_1}`
-   - `ft-{short_id}-{feature_2}`
-2. For **each child feature**, invoke **`/aico-feature` (Phase 1: Scaffolding & Planning)** with:
-   - `slug`: `ft-{short_id}-{feature_n}`
-   - `epic`: `"ec-{short_id}"`
-   - `target_dir`: `epics/ec-{short_id}/features/ft-{short_id}-{feature_n}/`
-   - `derives_from`: `["brain-ec-{short_id}"]`
-3. `/aico-feature` runs the deep-dive, drafts `spec-ft-*.md`, and constructs `plan-ft-*.md` with vertical tracer-bullet tasks in a DAG.
+### Step 3: Decompose into Cohesive Child Features via `/aico-feature`
+1. Break the domain into cohesive, component-level child features (`ft-<slug>`), avoiding excessive micro-features for tiny incremental tweaks.
+2. For each child feature, invoke **`/aico-feature` (Phase 1: Scaffolding & Planning)** with `epic: "ec-<domain>"` and `derives_from: ["brain-ec-<domain>"]`.
 
-### Step 4: Register in Kùzu Property Graph
-Register the epic and its relationships:
-```cypher
-MERGE (e:Epic {id: $epic_id, title: $title, status: "in_progress"})
-MERGE (b:Brainstorm {id: $brain_id})
-MERGE (e)-[:HAS_BRAINSTORM]->(b)
-// For each child feature spec:
-MERGE (s:Spec {id: $spec_id, order: $order})
-MERGE (e)-[:HAS_SPEC]->(s)
-MERGE (s)-[:DERIVED_FROM]->(b)
-```
-
-### Step 5: Human Review & Approval Gate (MANDATORY STOP)
+### Step 4: Human Review & Approval Gate (MANDATORY STOP)
 > [!IMPORTANT]
-> **Strict SDD Phase Boundary**: The framing and planning of an Epic concludes once `brain-ec-*.md` and all child `spec-ft-*.md` and `plan-ft-*.md` artifacts are created and verified.
-> 
-> - **MANDATORY STOP**: The agent MUST STOP execution here. Output `[AICO GATE: Waiting for Confirmation]` to clearly signal the review gate to the developer and terminal monitors. Present the scaffolded epic summary, child feature specifications, and task DAG frontiers to the developer, and invoke the interactive `ask_question` tool with structured choices (e.g. `(Recommended) Approve and proceed`, candidate architectural choices, `Cancel`).
-> - **DO NOT proceed to implementation** (`/aico-test-scaffolding` or `/aico-implementation`) without explicit user review and instruction to begin execution.
-> - Never bundle scaffolding and implementation into a single turn or confirmation question.
+> **Strict SDD Phase Boundary**: Once `brain-ec-*.md` and child `spec-ft-*.md` / `plan-ft-*.md` artifacts are written (`status: "Draft"`) and verified with `verify-artifacts.mjs`, the agent **MUST STOP**.
+> - Output `[AICO GATE: Waiting for Confirmation]` and invoke the interactive `ask_question` tool with structured choices (`(Recommended) Approve and proceed`, adjustments, `Cancel`).
+> - **DO NOT proceed to implementation** (red tests or production code) without explicit developer confirmation.
 
-### Step 6: Cross-Feature Milestone Convergence & Execution
-Only entered after the developer approves the plans and explicitly commands execution:
-- Implement features via `/aico-test-scaffolding` (red tests) and `/aico-implementation` (green code).
-- All child features have passing red-to-green seam tests across their task plans.
-- Standards vs Spec two-axis review has passed (`/aico-review-loop`).
-- All human gate tasks in the Plan DAG are satisfied.
-- Frontmatter status for the epic brainstorm and all child specs/plans is updated to `Completed`.
+### Step 5: Cross-Feature Milestone Convergence & Execution
+Only entered after developer confirmation:
+- Execute child features through `/aico-feature` (Phase 2: Red `@verifies` tests → Green `@implements` code → Two-axis review).
+- Verify all child specs/plans pass `verify-artifacts.mjs` and repository test/parity suites.
+- Update completed artifact frontmatter statuses to `Completed` and sync via `/aico-git`.
 
 ---
 
 ## 3. Parallel Subagent Execution & Per-Task Model Routing (`invoke_subagent`)
 
-In multi-feature epics, child features (`ft-*`) and their plan tasks frequently have independent, disjoint deliverables that can be developed concurrently:
+In multi-feature epics, unblocked child features (`ft-*`) with independent seams can execute concurrently:
 
 ### Ready Frontier Inspection across Epics
-Inspect unblocked child features and active plan frontiers across the epic:
 ```bash
-node <skills-path>/scripts/aico-cli.mjs frontier --specs-dir <specs-root> --epic ec-<id> --json
+node <skills-path>/scripts/aico-cli.mjs frontier --specs-dir <specs-root> --epic ec-<domain> --json
 ```
-When two or more child features or tasks are unblocked, parallel execution can be coordinated.
+When two or more child features or tasks are unblocked, evaluate parallel execution via `scripts/subagent-model-router.mjs`.
 
 ### Seam Disjointness Check (REQ-004)
 Before launching parallel child feature subagents, verify file and seam disjointness:
-- **Disjoint Child Features**: Child features target different repositories, different directories, or completely independent modules/seams. These can proceed in parallel.
-- **Overlapping Seams**: If two unblocked features touch shared crates, shared schemas, or common integration seams, the epic orchestrator **MUST serialize** their execution.
+- **Disjoint Child Features**: Target separate repositories, crates, or independent modules/seams → eligible for parallel execution.
+- **Overlapping Seams**: If two unblocked features touch shared files, schemas, or verification seams, the orchestrator **MUST serialize** their execution.
 
 ### Per-Task / Per-Feature Model Selection & Role Title Formatting (REQ-003, REQ-006)
 Prompt the developer before launching parallel subagents:
-- **Default Model (`Model: "flash"`)**: If no custom model is specified, subagents default to `Model: "flash"` (the top normal Gemini model, currently **Gemini 3.8 Flash**). Subagent `Role` titles default to `(3.8 Flash High)` (e.g. `Role: "Child Feature Lead (3.8 Flash High)"`). Optional thinking effort levels for 3.8 Flash include `(3.8 Flash Low)`, `(3.8 Flash Medium)`, and `(3.8 Flash High)`.
-- **High-Complexity Override (`Model: "inherit"` or `Model: "pro"`)**: For complex child features (e.g. core graph storage, query planners, synchronization primitives), pass `Model: "inherit"` (inheriting the parent session's frontier model, e.g., **Gemini 4 Argon High**) or `Model: "pro"`. The subagent `Role` title MUST explicitly reflect this: e.g. `Role: "Child Feature Lead (4 Argon High)"`.
-- **Explicit Role Tag Format**: Every subagent dispatched via `invoke_subagent` MUST append the exact `<Version> <Model> <Effort>` tag to its `Role` parameter:
+- **Default Model (`Model: "flash"`)**: Defaults to `Model: "flash"` (**Gemini 3.8 Flash**), with `Role` tag `(3.8 Flash High)` (or effort variants `(3.8 Flash Low)`, `(3.8 Flash Medium)`).
+- **High-Complexity Override (`Model: "inherit"` or `Model: "pro"`)**: For complex architectural work, pass `Model: "inherit"` (e.g., **Gemini 4 Argon High**) or `Model: "pro"`, reflecting `(4 Argon High)` in the `Role` title.
+- **Explicit Role Tag Format**: Always append `<Version> <Model> <Effort>` to `Role`:
   - Default: `<Role Title> (3.8 Flash High)`
-  - Effort variants: `<Role Title> (3.8 Flash Low)`, `<Role Title> (3.8 Flash Medium)`
   - Complex override: `<Role Title> (4 Argon High)`
-  - Future models (e.g., `4 Flash High`): `<Role Title> (4 Flash High)`
 
 ### Subagent Dispatch Protocol (REQ-002, REQ-003, REQ-006)
-Dispatch concurrent child feature subagents via `invoke_subagent`:
-
-**Default Execution (Gemini 3.8 Flash High)**:
 ```json
 {
   "TypeName": "self",
   "Role": "Child Feature Lead (3.8 Flash High)",
   "Model": "flash",
-  "Prompt": "Execute child feature ft-<slug> from epic ec-<id>. Strictly confine changes to designated repos and seams. Update status via aico-cli.mjs task-status."
+  "Prompt": "Execute child feature ft-<slug> from epic ec-<domain>. Strictly confine changes to designated repos and seams. Update status via aico-cli.mjs task-status."
 }
 ```
-
-**Complex Architecture Override (Gemini 4 Argon High)**:
 ```json
 {
   "TypeName": "self",
   "Role": "Child Feature Lead (4 Argon High)",
   "Model": "inherit",
-  "Prompt": "Execute child feature ft-<slug> from epic ec-<id>. Strictly confine changes to designated repos and seams. Update status via aico-cli.mjs task-status."
+  "Prompt": "Execute child feature ft-<slug> from epic ec-<domain>. Strictly confine changes to designated repos and seams. Update status via aico-cli.mjs task-status."
 }
 ```
-- Subagents operate on their isolated feature seam and update plan tasks via `aico-cli.mjs task-status` (backed by atomic .lock file synchronization).
-- The parent epic agent monitors subagent progress, verifies cross-feature contracts, and handles final convergence.
+- Subagents update plan tasks via `aico-cli.mjs task-status`, synchronized by atomic `.lock` files.
+- The parent epic orchestrator collects reports, validates cross-feature integration seams, and runs `verify-artifacts.mjs`.
 
 ---
 
 ## Completion Criteria (Framing & Planning Phase)
-- [ ] Epic directory created under `<project>-specs/epics/ec-{short_id}/features/`.
-- [ ] Overarching brainstorm saved as `brain-ec-{short_id}.md`.
-- [ ] Child feature directories created under `features/` with `ft-` prefix.
-- [ ] Child features created via `/aico-feature` (Phase 1: spec & plan).
-- [ ] All child specs and plans declare `order: <number>`, `aico_skills_version` (matching `aico-skills/plugin.json`), and `epic: "ec-{short_id}"`.
-- [ ] Child feature tasks organized in a vertical tracer-bullet DAG with explicit dependencies.
-- [ ] Epic visible in the AICO WebUI Epic Hub.
-- [ ] **Agent output `[AICO GATE: Waiting for Confirmation]` and halted at the Human Review Gate and requested user approval before writing any code.**
+- [ ] Verified no existing domain epic already owns the component.
+- [ ] Epic container scaffolded at `<project>-specs/epics/ec-<domain>/features/` with `brain-ec-<domain>.md`.
+- [ ] Cohesive child `ft-*` features drafted via `/aico-feature` with decoupled `order`, `aico_skills_version`, and relative links.
+- [ ] `verify-artifacts.mjs` executed with zero blueprint errors on the new artifacts.
+- [ ] Agent emitted `[AICO GATE: Waiting for Confirmation]` and invoked `ask_question` before modifying any code.
