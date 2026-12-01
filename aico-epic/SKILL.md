@@ -52,8 +52,8 @@ Populate `<project>-specs/epics/ec-<domain>/brain-ec-<domain>.md` with:
 - Relative links to every child feature specification (`features/ft-<slug>/spec-ft-<slug>.md`).
 
 ### Step 3: Decompose into Cohesive Child Features via `/aico-feature`
-1. Break the domain into cohesive, component-level child features (`ft-<slug>`), avoiding excessive micro-features for tiny incremental tweaks.
-2. For each child feature, invoke **`/aico-feature` (Phase 1: Scaffolding & Planning)** with `epic: "ec-<domain>"` and `derives_from: ["brain-ec-<domain>"]`.
+1. Break the domain into cohesive, component-level child features (`ft-<slug>`). For future refinements, bugfixes, or incremental additions to an already-existing child feature, **extend that existing `spec-ft-*.md` and `plan-ft-*.md`** rather than spawning new micro-feature folders.
+2. For each genuinely distinct new child feature, invoke **`/aico-feature` (Phase 1–3: Scaffolding & Planning)** with `epic: "ec-<domain>"` and `derives_from: ["brain-ec-<domain>"]`.
 
 ### Step 4: Human Review & Approval Gate (MANDATORY STOP)
 > [!IMPORTANT]

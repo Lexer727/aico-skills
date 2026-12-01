@@ -39,7 +39,9 @@ disable-model-invocation: false
 ```
 
 > [!IMPORTANT]
-> **Anti-Grab-Bag Rule**: Never invent a prompt-scoped or PR-shaped epic like `ec-trailers-torbox-library-and-addon-filters` just because a user prompt mentions three items at once. Epics represent **permanent architectural components or product domains** (e.g., `ec-addons-and-streams`, `ec-desktop-ui`, `ec-player-and-playback`). When a prompt spans multiple domains, **split the work into separate `ft-*` features placed inside each matching existing domain epic** (or extend an existing cohesive `ft-*` feature when refining an existing capability).
+> **Anti-Grab-Bag & Feature-Cohesion Rules**:
+> 1. **Never invent prompt-scoped epics**: Never create a PR-shaped epic like `ec-trailers-torbox-library-and-addon-filters` just because one prompt mentions multiple items. Epics represent **permanent architectural components or domains** (e.g., `ec-addons-and-streams`, `ec-desktop-ui`, `ec-player-and-playback`). Split multi-domain prompts across their matching existing domain epics.
+> 2. **Prefer extending existing `ft-*` features over creating micro-features**: Before proposing a brand-new `ft-*` folder inside a domain epic, inspect that epic's existing `features/ft-*` folders. If the request fixes, polishes, or incrementally expands an existing capability (e.g., tweaking StremThru filter sync inside `ft-addon-collections-and-language-rules`), **extend the existing `spec-ft-*.md` and `plan-ft-*.md`** (appending new `REQ-###` requirements and a new task phase) rather than spawning a tiny one-off `ft-*` folder. Create a new `ft-*` only for a genuinely distinct new capability within that domain epic.
 
 ---
 
@@ -75,14 +77,17 @@ Use the interactive `ask_question` tool with structured choices whenever require
 3. **Trade-Offs & Alternatives**: Present 2–3 concrete options (with a `(Recommended)` option first) rather than making silent assumptions.
 4. **Architectural Decisions**: If the request introduces a lasting architectural decision or new domain term, note that an ADR / glossary update should be created via `/aico-domain-modeling`.
 
-### Step 3: Domain-Epic-First Placement Decision
+### Step 3: Domain-Epic-First & Feature-Cohesion Placement Decision
 
-| Scenario | Routing Action |
-|---|---|
-| **Fits an existing domain epic** | Place the new `ft-<slug>` inside `<specs-root>/epics/ec-<domain>/features/` (or amend an existing cohesive `ft-*` spec/plan if strictly extending it) via **`/aico-feature`**. |
-| **Multi-domain user prompt** | Split by component ownership into focused `ft-*` features across their respective existing `epics/ec-*` containers (do **NOT** bundle them into a new grab-bag epic). |
-| **Genuinely new permanent subsystem** | Only when no existing `ec-*` covers the domain (e.g., introducing `ec-mobile-and-tv` or `ec-telemetry` for the first time), scaffold a clean component epic via **`/aico-epic`**. |
-| **Small cross-cutting utility / repo-wide chore** | Standalone feature under `<specs-root>/features/ft-<slug>/` (`epic: null`) via **`/aico-feature`** (use sparingly). |
+Evaluate in strict priority order (prefer reusing existing structure before creating new containers):
+
+| Priority | Scenario | Routing Action |
+| :---: |---|---|
+| **1 (Default)** | **Refines, fixes, or expands an existing `ft-*` capability** | **Extend the existing `spec-ft-<slug>.md` and `plan-ft-<slug>.md`** inside its owning `epics/ec-<domain>/features/ft-<slug>/` (append new `REQ-###` items and a new Phase/Task via **`/aico-feature`** / **`/aico-plan-amendment`**). Do **NOT** spawn a micro-feature folder for tweaks or bugfixes. |
+| **2** | **Distinct new capability inside an existing domain epic** | Create a new cohesive `ft-<slug>` inside `<specs-root>/epics/ec-<domain>/features/` via **`/aico-feature`** and link it from `brain-ec-<domain>.md`. |
+| **3** | **Multi-domain user prompt** | Split by component ownership: apply Priority 1 or 2 independently inside each matching existing `epics/ec-*` container (do **NOT** bundle into a new grab-bag epic). |
+| **4 (Rare)** | **Genuinely new permanent subsystem** | Only when no existing `ec-*` covers the domain (e.g., introducing `ec-casting` or `ec-telemetry` for the first time), scaffold a clean component epic via **`/aico-epic`**. |
+| **5 (Rare)** | **Small cross-cutting utility / repo-wide chore** | Standalone feature under `<specs-root>/features/ft-<slug>/` (`epic: null`) via **`/aico-feature`** (use sparingly). |
 
 ### Step 4: Phase 2 Proposal Gate & Handoff
 Present the diagnosis, domain-epic placement, proposed `ft-*` scope, affected test seams, and high-level task DAG, then **HALT** with `[AICO GATE: Waiting for Confirmation]` and invoke `ask_question` with structured choices before writing any spec or plan files.

@@ -8,9 +8,10 @@ disable-model-invocation: false
 
 `aico-feature` is the **single atomic engine** for taking any feature from design through verified delivery. It consolidates deep-dive boundary analysis, EARS specification authoring, vertical tracer-bullet DAG planning, red test scaffolding, minimal green implementation, and two-axis review into one coherent workflow.
 
-It handles both:
-1. **Domain Epic Child Features** *(preferred)*: `<specs-root>/epics/ec-<domain>/features/ft-<feature_slug>/` (`epic: "ec-<domain>"`).
-2. **Standalone Features** *(only for small cross-cutting utilities not owned by any domain epic)*: `<specs-root>/features/ft-<feature_slug>/` (`epic: null`).
+It handles three modes in strict preference order:
+1. **Extending an Existing Domain Feature** *(default for fixes, refinements, and incremental enhancements)*: Append new `REQ-###` requirements to an existing `<specs-root>/epics/ec-<domain>/features/ft-<feature_slug>/spec-ft-<feature_slug>.md` and add a new phase/tasks to its `plan-ft-<feature_slug>.md` (reopening `status: "In Progress"` during delivery, then back to `"Completed"` once verified) instead of creating tiny one-off `ft-*` folders.
+2. **New Domain Epic Child Feature** *(for genuinely distinct new capabilities inside an existing domain)*: `<specs-root>/epics/ec-<domain>/features/ft-<feature_slug>/` (`epic: "ec-<domain>"`).
+3. **Standalone Feature** *(only for small cross-cutting utilities not owned by any domain epic)*: `<specs-root>/features/ft-<feature_slug>/` (`epic: null`).
 
 ---
 
@@ -71,17 +72,19 @@ It handles both:
 3. Propose the exact domain epic container (`epics/ec-<domain>/features/ft-<slug>/`), EARS requirements summary, public test seams, and vertical DAG slices.
 4. **Halt at Phase 2 Gate**: Invoke `ask_question` for developer sign-off before writing spec/plan files.
 
-### Phase 3: Deterministic Scaffolding, EARS Spec & Vertical DAG Plan
-1. Scaffold using `aico-cli.mjs`:
-   ```bash
-   node <skills-path>/scripts/aico-cli.mjs scaffold-feature \
-     --specs-dir <specs-root> \
-     [--epic ec-<domain>] \
-     --slug <feature_slug> \
-     --title "<Feature Title>" \
-     --repos "<repo_id>" \
-     [--derives-from "brain-ec-<domain>,ADR-####"]
-   ```
+### Phase 3: Deterministic Scaffolding (or Extension), EARS Spec & Vertical DAG Plan
+1. **Extend existing feature OR scaffold new feature**:
+   - **If extending an existing `ft-*`** *(default for tweaks, bugfixes, and incremental additions to an existing capability)*: Do **NOT** create a new feature directory. Append new sequential `REQ-###` requirements to the existing `spec-ft-<feature_slug>.md`, append new vertical tracer-bullet tasks (in a new `### Phase N: ...` block, preserving all existing `Done` tasks non-destructively) to `plan-ft-<feature_slug>.md`, and set frontmatter `status: "Draft"` (or `"In Progress"` once approved) until verified.
+   - **If creating a genuinely distinct new feature**: Scaffold using `aico-cli.mjs`:
+     ```bash
+     node <skills-path>/scripts/aico-cli.mjs scaffold-feature \
+       --specs-dir <specs-root> \
+       [--epic ec-<domain>] \
+       --slug <feature_slug> \
+       --title "<Feature Title>" \
+       --repos "<repo_id>" \
+       [--derives-from "brain-ec-<domain>,ADR-####"]
+     ```
 2. Complete `spec-ft-<feature_slug>.md` (`status: "Draft"`) with unambiguous EARS requirements, `In-Scope` / `Out-of-Scope` boundaries, and `## 4. Designated Public Test Seams`.
 3. Complete `plan-ft-<feature_slug>.md` (`status: "Draft"`) decomposing the spec into narrow **vertical tracer-bullet tasks** (each delivering end-to-end testable value with `Status`, `Addresses`, `Blocked by`, `What it delivers`, and `Verification Seam`). Never include a static `## Active Frontier` section — frontiers are computed dynamically via `aico-cli.mjs frontier`.
 4. Run `node <skills-path>/aico-verify/scripts/verify-artifacts.mjs <specs-root>` to verify zero blueprint errors.
